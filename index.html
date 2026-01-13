@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head> 
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Gift Cases - NFT Подарки</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://unpkg.com/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></script>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/admin.css">
+  <link rel="stylesheet" href="/static/css/case-panel.css">
+  <link rel="stylesheet" href="/static/css/wheel-animation.css">
+  <link rel="stylesheet" href="/static/css/leaders.css">
+  <link rel="stylesheet" href="/static/css/gifts.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+</head>
+<body class="light">
+  <div class="content">
+    <section id="home" class="active">
+      <div id="cases-grid" class="cases-grid" style="display: none;"></div>
+      <div id="empty-cases" class="empty-cases-state" style="display: none;">
+        <div class="empty-cases-icon">
+          <i class="bi bi-box-seam"></i>
+        </div>
+        <p class="empty-cases-text">На данный момент нет кейсов для открытия</p>
+      </div>
+    </section>
+    
+    <section id="pay">
+      <button class="back-btn" onclick="showSection('home')">
+        <i class="bi bi-arrow-left"></i>
+        Назад
+      </button>
+      <div class="pay-container">
+        <div class="pay-header">
+          <div class="pay-icon">
+            <img src="/static/stickers/stars_purchase.gif" alt="Stars">
+          </div>
+          <h2 class="pay-title">Пополнение баланса</h2>
+          <p class="pay-subtitle">Введите количество Stars для покупки</p>
+        </div>
+        <div class="pay-form">
+          <div class="pay-input-wrapper">
+            <input type="number" id="amount" value="50" min="1" max="2500" placeholder="50" autofocus />
+            <span class="pay-input-label">Stars</span>
+          </div>
+          <div id="errorMsg" class="error-msg"></div>
+          <div class="pay-presets">
+            <button class="pay-preset" onclick="setPayAmount(50)">50</button>
+            <button class="pay-preset" onclick="setPayAmount(100)">100</button>
+            <button class="pay-preset" onclick="setPayAmount(250)">250</button>
+            <button class="pay-preset" onclick="setPayAmount(500)">500</button>
+            <button class="pay-preset" onclick="setPayAmount(1000)">1000</button>
+          </div>
+          <button class="pay-btn" id="payBtn">
+            <span id="btnText">Оплатить 50</span>
+            <img src="/static/stickers/stars_purchase.gif" class="stars-icon" alt="Stars">
+          </button>
+          <p class="pay-hint">Минимум 1 ⭐ • Максимум 2500 ⭐</p>
+        </div>
+      </div>
+    </section>
+    
+    <section id="profile">
+      <button class="back-btn" onclick="showSection('home')">
+        <i class="bi bi-arrow-left"></i>
+        Назад
+      </button>
+      <div class="profile">
+        <div class="profile-header">
+          <img id="avatar" class="avatar" src="" alt="Avatar">
+          <div class="profile-info">
+            <div class="name" id="name">Загрузка...</div>
+            <div class="id">ID: <span id="userId">-</span></div>
+            <div class="admin-badge" id="adminBadge" style="display: none;">Admin</div>
+          </div>
+        </div>
+        <div class="profile-actions">
+          <button class="profile-btn wallet-btn" id="wallet-btn" onclick="handleWalletClick()">
+            <i class="bi bi-wallet2"></i>
+            <span id="wallet-btn-text">Кошелек</span>
+          </button>
+          <button class="profile-btn settings-btn" onclick="showSection('settings')">
+            <i class="bi bi-gear"></i>
+            <span>Настройки</span>
+          </button>
+          <button class="profile-btn referral-btn" onclick="openReferral()">
+            <i class="bi bi-people"></i>
+            <span>Реферралы</span>
+          </button>
+          <button class="profile-btn admin-btn" id="adminBtn" style="display: none;" onclick="showSection('admin')">
+            <i class="bi bi-shield-check"></i>
+            <span>Админ</span>
+          </button>
+        </div>
+      </div>
+      <div class="card inventory-card">
+        <h3 class="card-title">
+          <i class="bi bi-bag-check"></i>
+          Инвентарь подарков
+        </h3>
+        <div id="inventory-items" class="inventory-items"></div>
+        <div id="empty-inv">
+          <img id="sticker" src="/static/stickers/none_inv.gif" alt="Empty Inventory">
+          <p>Инвентарь пуст</p>
+          <p>Открой кейсы, чтобы получить подарки!</p>
+        </div>
+      </div>
+    </section>
+    
+    <section id="leaders">
+      <button class="back-btn" onclick="showSection('profile')">
+        <i class="bi bi-arrow-left"></i>
+        Назад
+      </button>
+      <div class="leaders-container">
+        <div class="leaders-header">
+          <h2><i class="bi bi-trophy"></i> Таблица лидеров</h2>
+        </div>
+        <div id="leaders-list" class="leaders-list">
+          <div class="loading-spinner">Загрузка...</div>
+        </div>
+        <div id="empty-leaders" class="empty-leaders" style="display: none;">
+          <i class="bi bi-trophy"></i>
+          <p>Пока нет лидеров</p>
+          <p>Открывайте кейсы, чтобы попасть в рейтинг!</p>
+        </div>
+      </div>
+    </section>
+    
+    <section id="settings">
+      <button class="back-btn" onclick="showSection('profile')">
+        <i class="bi bi-arrow-left"></i>
+        Назад
+      </button>
+      <div class="card">
+        <h2 class="card-title">
+          <i class="bi bi-gear"></i>
+          Настройки
+        </h2>
+        <div class="setting-item">
+          <label>Тёмная тема</label>
+          <label class="theme-switch">
+            <input type="checkbox" id="themeSwitch" onchange="toggleThemeFromSettings()">
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+    </section>
+    
+    <section id="admin" class="admin-section">
+      <button class="back-btn" onclick="showSection('profile')">
+        <i class="bi bi-arrow-left"></i>
+        Назад
+      </button>
+      <div class="admin-tabs">
+        <button class="admin-tab-btn active" data-tab="cases" onclick="showAdminTab('cases')">Кейсы</button>
+        <button class="admin-tab-btn" data-tab="gifts" onclick="showAdminTab('gifts')">Подарки</button>
+        <button class="admin-tab-btn" data-tab="rarities" onclick="showAdminTab('rarities')">Редкости</button>
+        <button class="admin-tab-btn" data-tab="wallets" onclick="showAdminTab('wallets')">Кошельки</button>
+        <button class="admin-tab-btn" data-tab="issue" onclick="showAdminTab('issue')">Выдать Stars</button>
+      </div>
+      
+      <div id="admin-cases" class="admin-tab active">
+        <div class="admin-header">
+          <h3>Управление кейсами</h3>
+          <button class="admin-create-btn" onclick="showCreateCaseForm()">
+            <i class="bi bi-plus-circle"></i>
+            Создать кейс
+          </button>
+        </div>
+        <div id="cases-list"></div>
+        
+      </div>
+      
+      <div id="admin-gifts" class="admin-tab">
+        <div class="admin-header">
+          <h3>Управление подарками</h3>
+          <div class="gift-search-container">
+            <input type="text" id="gift-search" placeholder="Поиск подарков..." class="search-input">
+            <div id="gift-search-results" class="search-results"></div>
+          </div>
+          <button class="admin-create-btn" onclick="showCreateGiftForm()">
+            <i class="bi bi-plus-circle"></i>
+            Создать подарок
+          </button>
+        </div>
+        <div id="gifts-list"></div>
+
+      </div>
+
+      <div id="admin-rarities" class="admin-tab">
+        <div class="admin-header">
+          <h3>Управление редкостями</h3>
+          <button class="admin-create-btn" onclick="showCreateRarityForm()">
+            <i class="bi bi-plus-circle"></i>
+            Создать редкость
+          </button>
+        </div>
+        <div id="rarities-list"></div>
+      </div>
+
+      <div id="admin-wallets" class="admin-tab">
+        <div class="admin-header">
+          <h3>Кошельки проекта</h3>
+          <button class="admin-create-btn" onclick="showAddWalletForm()">
+            <i class="bi bi-plus-circle"></i>
+            Добавить кошелек
+          </button>
+        </div>
+        <div id="wallets-list"></div>
+
+      </div>
+      
+      <div id="admin-issue" class="admin-tab">
+        <div class="admin-header">
+          <h3>Выдача Stars</h3>
+        </div>
+        <form id="issue-form" class="admin-form" autocomplete="off">
+          <input type="text" name="target" placeholder="@username или ID пользователя" required autocomplete="nope">
+          <input type="number" name="amount" placeholder="Количество Stars" min="1" required autocomplete="nope">
+          <button type="submit" class="admin-primary-btn">
+            <i class="bi bi-star-fill"></i> Выдать Stars
+          </button>
+        </form>
+      </div>
+    </section>
+  </div>
+  
+  <div class="live-feed" id="live-feed" style="display: none;">
+    <div class="live-feed-header">
+      <h3 class="live-feed-title">
+        <i class="bi bi-lightning-fill"></i>
+        Live лента выигрышей
+      </h3>
+    </div>
+    <div class="live-feed-list" id="live-feed-list">
+    </div>
+  </div>
+
+  <div class="balance-header" id="balanceContainer">
+    <div class="balance-left">
+      <img class="stars-gif" id="starsGif" src="/static/stickers/stars_balance.gif" alt="Stars">
+      <span>Баланс: <span id="balance">0</span></span>
+    </div>
+    <div class="balance-center">
+      <h1 class="app-title">
+        <i class="bi bi-gift"></i>
+        Gift Cases
+      </h1>
+    </div>
+    <button class="plus" onclick="showSection('pay')">
+      <i class="bi bi-plus"></i>
+    </button>
+  </div>
+  
+  <div id="case-panel" class="case-panel">
+    <button class="case-panel-close" onclick="closeCasePanel()">
+      <i class="bi bi-x"></i>
+    </button>
+    <div class="case-panel-header">
+      <h1 class="case-panel-title">
+        <span id="case-name-text">Название кейса</span>
+      </h1>
+      <img id="case-icon" class="case-panel-icon" src="" alt="Case">
+      <div class="case-panel-price">
+        <img src="/static/stickers/stars_purchase.gif" alt="Stars">
+        <span id="case-price-text">50</span>
+      </div>
+    </div>
+    <div class="demo-toggle-wrapper" id="demo-toggle-wrapper" style="display: none;">
+      <label class="demo-toggle">
+        <input type="checkbox" id="demo-mode-toggle" onchange="toggleDemoMode(this.checked)">
+        <span class="demo-toggle-slider"></span>
+        <span class="demo-toggle-label">Demo</span>
+      </label>
+    </div>
+    <div class="case-panel-content">
+      <div class="case-contents-preview">
+        <div class="spin-indicator" id="spin-indicator-1"></div>
+        <div class="contents-carousel" id="carousel-container">
+          <div class="contents-track" id="contents-track">
+          </div>
+        </div>
+      </div>
+      <div class="case-opening-section">
+        <div class="case-count-selector">
+          <button class="count-btn active" data-count="1" onclick="selectCaseCount(1)">1</button>
+          <button class="count-btn" data-count="2" onclick="selectCaseCount(2)">2</button>
+          <button class="count-btn" data-count="3" onclick="selectCaseCount(3)">3</button>
+          <button class="count-btn" data-count="4" onclick="selectCaseCount(4)">4</button>
+          <button class="count-btn" data-count="5" onclick="selectCaseCount(5)">5</button>
+        </div>
+        <button class="case-open-btn" id="case-open-button">
+          <span id="open-btn-text">Открыть кейс</span>
+          <span class="open-btn-price">
+            <img src="/static/stickers/stars_purchase.gif" alt="Stars">
+            <span id="open-btn-total">0</span>
+          </span>
+        </button>
+      </div>
+      <div class="case-contents-list">
+        <div class="contents-title">
+          <i class="bi bi-gift"></i>
+          Содержимое кейса
+        </div>
+        <div class="contents-grid" id="contents-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="win-result-panel" class="win-result-panel">
+    <div class="win-result-content">
+      <div class="gift-animation-container">
+        <canvas id="lottie-canvas" class="lottie-animation"></canvas>
+        <img id="win-item-img" class="win-item-img" src="" alt="Won Item">
+      </div>
+      <h3 id="win-item-name" class="win-item-name">Название подарка</h3>
+      <div id="win-item-type" class="win-item-type">Виртуальный подарок</div>
+      <div id="win-item-rarity" class="win-item-rarity" style="display: none;">Редкость</div>
+      <div class="win-item-details">
+        <div class="win-detail-item" id="win-ton-price" style="display: none;">
+          <img src="/static/stickers/toncoin.png" alt="TON" class="detail-icon">
+          <span id="win-item-ton">0</span> TON
+        </div>
+        <div class="win-detail-item">
+          <img src="/static/stickers/stars_purchase.gif" alt="Stars" class="detail-icon">
+          <span id="win-item-stars">0</span> Stars
+        </div>
+      </div>
+      <div class="win-actions">
+        <button id="sell-btn" class="win-action-btn sell-btn">
+          <i class="bi bi-cash"></i>
+          Продать
+        </button>
+        <button id="keep-btn" class="win-action-btn keep-btn">
+          <i class="bi bi-heart"></i>
+          Оставить
+        </button>
+        <button id="try-again-btn" class="win-action-btn try-again-btn">
+          <i class="bi bi-arrow-repeat"></i>
+          Еще раз
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="multi-win-panel" class="multi-win-panel">
+    <div class="multi-win-header">
+      <h2>🎉 Ваши выигрыши!</h2>
+      <p id="multi-win-count">Открыто 5 кейсов</p>
+    </div>
+    <div class="multi-win-grid" id="multi-win-grid"></div>
+    <div class="multi-win-total">
+      <span class="multi-win-total-label">Общая стоимость:</span>
+      <span class="multi-win-total-value">
+        <img src="/static/stickers/stars_purchase.gif" alt="Stars">
+        <span id="multi-win-total-stars">0</span>
+      </span>
+    </div>
+    <div class="multi-win-actions">
+      <button class="multi-win-btn sell-all" onclick="sellAllMultiWins()">
+        <i class="bi bi-cash"></i>
+        Продать всё
+      </button>
+      <button class="multi-win-btn keep-all" onclick="keepAllMultiWins()">
+        <i class="bi bi-heart"></i>
+        Оставить всё
+      </button>
+    </div>
+  </div>
+  
+  <div id="notification-container" class="notification-container"></div>
+
+  <div id="create-case-modal" class="modal" onclick="closeModalOnBackdrop(event, 'create-case-modal', hideCreateCaseForm)">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Создать кейс</h3>
+        <button class="modal-close" onclick="hideCreateCaseForm()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="create-case-form" class="admin-form" autocomplete="off">
+          <input type="text" id="create-case-name" placeholder="Название кейса" required autocomplete="nope">
+          <input type="text" id="create-case-image" placeholder="URL изображения" autocomplete="nope">
+          <div class="file-upload-wrapper">
+            <label class="file-upload-label">
+              <i class="bi bi-cloud-upload"></i>
+              <span class="file-upload-text">Выберите файл или перетащите сюда</span>
+              <span class="file-upload-hint">PNG, JPG, GIF, MP4</span>
+              <input type="file" id="create-case-image-file" accept="image/*,video/mp4" class="file-upload-input">
+            </label>
+            <img id="create-case-image-preview" class="file-preview" alt="Preview">
+          </div>
+          <button type="button" class="admin-secondary-btn" id="delete-create-image-btn" onclick="deleteCreateCaseImage()" style="display:none;">
+            <i class="bi bi-trash"></i> Удалить
+          </button>
+          <input type="number" id="create-case-price" placeholder="Цена в Stars" min="1" required>
+          <div class="case-contents-section">
+            <label>Содержимое кейса</label>
+            <div id="create-case-contents" class="case-contents-list"></div>
+            <button type="button" class="admin-secondary-btn" onclick="(async()=>await showGiftSelector('create'))()">
+              <i class="bi bi-plus"></i> Добавить подарок
+            </button>
+          </div>
+          <button type="submit" class="admin-primary-btn">
+            <i class="bi bi-check-circle"></i> Создать
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="edit-case-modal" class="modal" onclick="closeModalOnBackdrop(event, 'edit-case-modal', hideEditCaseForm)">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Редактировать кейс</h3>
+        <button class="modal-close" onclick="hideEditCaseForm()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="edit-case-form" class="admin-form" autocomplete="off">
+          <input type="hidden" id="edit-case-id">
+          <input type="text" id="edit-case-name" placeholder="Название кейса" required autocomplete="nope">
+          <input type="text" id="edit-case-image" placeholder="URL изображения" autocomplete="nope">
+          <div class="file-upload-wrapper">
+            <label class="file-upload-label">
+              <i class="bi bi-cloud-upload"></i>
+              <span class="file-upload-text">Выберите файл или перетащите сюда</span>
+              <span class="file-upload-hint">PNG, JPG, GIF, MP4</span>
+              <input type="file" id="edit-case-image-file" accept="image/*,video/mp4" class="file-upload-input">
+            </label>
+            <img id="edit-case-image-preview" class="file-preview" alt="Preview">
+          </div>
+          <button type="button" class="admin-secondary-btn" id="delete-edit-image-btn" onclick="deleteEditCaseImage()" style="display:none;">
+            <i class="bi bi-trash"></i> Удалить
+          </button>
+          <input type="number" id="edit-case-price" placeholder="Цена в Stars" min="1" required>
+          <div class="case-contents-section">
+            <label>Содержимое кейса</label>
+            <div id="edit-case-contents" class="case-contents-list"></div>
+            <button type="button" class="admin-secondary-btn" onclick="(async()=>await showGiftSelector('edit'))()">
+              <i class="bi bi-plus"></i> Добавить подарок
+            </button>
+          </div>
+          <button type="submit" class="admin-primary-btn">
+            <i class="bi bi-save"></i> Сохранить
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="gift-selector-modal" class="modal" onclick="closeModalOnBackdrop(event, 'gift-selector-modal', hideGiftSelector)">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Выбрать подарок</h3>
+        <button class="modal-close" onclick="hideGiftSelector()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="gift-selector-list" class="gift-selector-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="create-gift-modal" class="modal" onclick="closeModalOnBackdrop(event, 'create-gift-modal', hideCreateGiftForm)">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Создать подарок</h3>
+        <button class="modal-close" onclick="hideCreateGiftForm()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="create-gift-form" class="admin-form" autocomplete="off">
+          <input type="text" id="create-gift-name" placeholder="Название подарка" required autocomplete="nope">
+          <div class="gift-type-section">
+            <label>Тип подарка</label>
+            <select id="create-gift-type" onchange="toggleGiftTypeFields('create')">
+              <option value="virtual">Виртуальный</option>
+              <option value="nft">NFT</option>
+            </select>
+          </div>
+          <div class="image-section">
+            <input type="text" id="create-gift-image" placeholder="URL изображения/видео" autocomplete="nope">
+            <div class="file-upload-wrapper">
+              <label class="file-upload-label">
+                <i class="bi bi-cloud-upload"></i>
+                <span class="file-upload-text">Выберите файл или перетащите сюда</span>
+                <span class="file-upload-hint">PNG, JPG, GIF, MP4</span>
+                <input type="file" id="create-gift-image-file" accept="image/*,video/mp4" class="file-upload-input">
+              </label>
+              <img id="create-gift-image-preview" class="file-preview" alt="Preview">
+            </div>
+          </div>
+          <div class="price-section">
+            <div class="price-input-group">
+              <img src="/static/stickers/stars_purchase.gif" class="price-icon" alt="Stars">
+              <input type="number" id="create-gift-sell-stars" placeholder="Цена в Stars" min="1" required>
+            </div>
+            <div class="price-input-group nft-price" id="create-ton-price-group" style="display: none;">
+              <img src="/static/stickers/toncoin.png" class="price-icon" alt="TON">
+              <input type="number" id="create-gift-sell-ton" placeholder="Цена в TON" min="0" step="0.01">
+            </div>
+          </div>
+          <div id="create-nft-fields" style="display: none;">
+            <select id="create-gift-rarity">
+              <option value="">Выберите редкость</option>
+              <option value="Common">Common</option>
+              <option value="Rare">Rare</option>
+              <option value="Epic">Epic</option>
+              <option value="Legendary">Legendary</option>
+            </select>
+          </div>
+          <button type="submit" class="admin-primary-btn">
+            <i class="bi bi-check-circle"></i> Создать
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="edit-gift-modal" class="modal" onclick="closeModalOnBackdrop(event, 'edit-gift-modal', hideEditGiftForm)">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Редактировать подарок</h3>
+        <button class="modal-close" onclick="hideEditGiftForm()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="edit-gift-form" class="admin-form" autocomplete="off">
+          <input type="hidden" id="edit-gift-original-id">
+          <input type="text" id="edit-gift-name" placeholder="Название подарка" required autocomplete="nope">
+          <div class="gift-type-section">
+            <label>Тип подарка</label>
+            <select id="edit-gift-type" onchange="toggleGiftTypeFields('edit')">
+              <option value="virtual">Виртуальный</option>
+              <option value="nft">NFT</option>
+            </select>
+          </div>
+          <div class="image-section">
+            <input type="text" id="edit-gift-image" placeholder="URL изображения/видео" autocomplete="nope">
+            <div class="file-upload-wrapper">
+              <label class="file-upload-label">
+                <i class="bi bi-cloud-upload"></i>
+                <span class="file-upload-text">Выберите файл или перетащите сюда</span>
+                <span class="file-upload-hint">PNG, JPG, GIF, MP4</span>
+                <input type="file" id="edit-gift-image-file" accept="image/*,video/mp4" class="file-upload-input">
+              </label>
+              <img id="edit-gift-image-preview" class="file-preview" alt="Preview">
+            </div>
+          </div>
+          <div class="price-section">
+            <div class="price-input-group">
+              <img src="/static/stickers/stars_purchase.gif" class="price-icon" alt="Stars">
+              <input type="number" id="edit-gift-sell-stars" placeholder="Цена в Stars" min="1" required>
+            </div>
+            <div class="price-input-group nft-price" id="edit-ton-price-group" style="display: none;">
+              <img src="/static/stickers/toncoin.png" class="price-icon" alt="TON">
+              <input type="number" id="edit-gift-sell-ton" placeholder="Цена в TON" min="0" step="0.01">
+            </div>
+          </div>
+          <div id="edit-nft-fields" style="display: none;">
+            <select id="edit-gift-rarity">
+              <option value="">Выберите редкость</option>
+              <option value="Common">Common</option>
+              <option value="Rare">Rare</option>
+              <option value="Epic">Epic</option>
+              <option value="Legendary">Legendary</option>
+            </select>
+          </div>
+          <button type="submit" class="admin-primary-btn">
+            <i class="bi bi-save"></i> Сохранить
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="add-wallet-modal" class="modal" onclick="closeModalOnBackdrop(event, 'add-wallet-modal', hideAddWalletForm)">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Добавить кошелек</h3>
+        <button class="modal-close" onclick="hideAddWalletForm()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="add-wallet-form" class="admin-form" autocomplete="off">
+          <input type="text" id="wallet-name" placeholder="Название (например: main)" required autocomplete="nope">
+          <input type="text" id="wallet-address" placeholder="Адрес кошелька TON" required autocomplete="nope">
+          <textarea id="wallet-private-key" placeholder="Приватный ключ (будет зашифрован)" required></textarea>
+          <input type="password" id="wallet-password" placeholder="Пароль для шифрования" required>
+          <div class="warning">
+            <i class="bi bi-exclamation-triangle"></i>
+            Приватный ключ будет зашифрован
+          </div>
+          <button type="submit" class="admin-primary-btn">
+            <i class="bi bi-shield-check"></i> Добавить
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="create-rarity-modal" class="modal" onclick="closeModalOnBackdrop(event, 'create-rarity-modal', hideCreateRarityForm)">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Создать редкость</h3>
+        <button class="modal-close" onclick="hideCreateRarityForm()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="create-rarity-form" class="admin-form" autocomplete="off">
+          <input type="text" id="create-rarity-name" placeholder="Название редкости" required autocomplete="nope">
+          <div class="color-picker-group">
+            <label>Цвет редкости</label>
+            <div class="color-input-wrapper">
+              <input type="color" id="create-rarity-color" value="#ffd700">
+              <span class="color-preview" id="create-rarity-color-preview" style="background: #ffd700;"></span>
+            </div>
+          </div>
+          <div class="chance-input-group">
+            <label>Шанс выпадения (%)</label>
+            <input type="number" id="create-rarity-chance" placeholder="10" min="0.1" max="100" step="0.1" value="10" required>
+          </div>
+          <button type="submit" class="admin-primary-btn">
+            <i class="bi bi-check-circle"></i> Создать
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="edit-rarity-modal" class="modal" onclick="closeModalOnBackdrop(event, 'edit-rarity-modal', hideEditRarityForm)">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Редактировать редкость</h3>
+        <button class="modal-close" onclick="hideEditRarityForm()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="edit-rarity-form" class="admin-form" autocomplete="off">
+          <input type="hidden" id="edit-rarity-id">
+          <input type="text" id="edit-rarity-name" placeholder="Название редкости" required autocomplete="nope">
+          <div class="color-picker-group">
+            <label>Цвет редкости</label>
+            <div class="color-input-wrapper">
+              <input type="color" id="edit-rarity-color" value="#ffd700">
+              <span class="color-preview" id="edit-rarity-color-preview" style="background: #ffd700;"></span>
+            </div>
+          </div>
+          <div class="chance-input-group">
+            <label>Шанс выпадения (%)</label>
+            <input type="number" id="edit-rarity-chance" placeholder="10" min="0.1" max="100" step="0.1" required>
+          </div>
+          <button type="submit" class="admin-primary-btn">
+            <i class="bi bi-save"></i> Сохранить
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+  
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="showSection('home')" data-section="home">
+      <i class="bi bi-house-door"></i>
+      <span>Главная</span>
+    </button>
+    <button class="nav-btn" onclick="showSection('pay')" data-section="pay">
+      <i class="bi bi-credit-card"></i>
+      <span>Пополнение</span>
+    </button>
+    <button class="nav-btn" onclick="showSection('profile')" data-section="profile">
+      <i class="bi bi-person"></i>
+      <span>Профиль</span>
+    </button>
+    <button class="nav-btn" onclick="showSection('leaders')" data-section="leaders">
+      <i class="bi bi-trophy"></i>
+      <span>Лидеры</span>
+    </button>
+  </nav>
+  
+  <script src="https://unpkg.com/@dotlottie/player-component@latest/dist/dotlottie-player.mjs" type="module"></script>
+  <script src="/static/js/tonconnect.js"></script>
+  <script src="/static/js/lottie-player.js"></script>
+  <script src="/static/js/main.js"></script>
+  <script src="/static/js/case.js"></script>
+  <script src="/static/js/gifts.js"></script>
+  <script src="/static/js/leaders.js"></script>
+</body>
+</html>
